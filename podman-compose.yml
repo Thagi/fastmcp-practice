@@ -1,0 +1,94 @@
+version: '3.8'
+
+services:
+  mcp-server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: mcp-server
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - NO_PROXY=localhost,127.0.0.1,::1,mcp-server,mcp-client,a2a-weather-agent
+      - no_proxy=localhost,127.0.0.1,::1,mcp-server,mcp-client,a2a-weather-agent
+      - LLM_PROVIDER=${LLM_PROVIDER}
+      - AZURE_OPENAI_ENDPOINT=${AZURE_OPENAI_ENDPOINT}
+      - AZURE_OPENAI_API_KEY=${AZURE_OPENAI_API_KEY}
+      - AZURE_OPENAI_DEPLOYMENT_NAME=${AZURE_OPENAI_DEPLOYMENT_NAME}
+      - AZURE_OPENAI_API_VERSION=${AZURE_OPENAI_API_VERSION}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - OPENAI_MODEL=${OPENAI_MODEL}
+      - OPENAI_BASE_URL=${OPENAI_BASE_URL}
+      - OPENAI_ORG=${OPENAI_ORG}
+    networks:
+      - mcp-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 10s
+  
+  a2a-weather-agent:
+    build:
+      context: ./a2a-weather-agent
+      dockerfile: Dockerfile
+    container_name: a2a-weather-agent
+    ports:
+      - "9999:9999"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - NO_PROXY=localhost,127.0.0.1,::1,mcp-server,mcp-client,a2a-weather-agent
+      - no_proxy=localhost,127.0.0.1,::1,mcp-server,mcp-client,a2a-weather-agent
+      - LLM_PROVIDER=${LLM_PROVIDER}
+      - AZURE_OPENAI_ENDPOINT=${AZURE_OPENAI_ENDPOINT}
+      - AZURE_OPENAI_API_KEY=${AZURE_OPENAI_API_KEY}
+      - AZURE_OPENAI_DEPLOYMENT_NAME=${AZURE_OPENAI_DEPLOYMENT_NAME}
+      - AZURE_OPENAI_API_VERSION=${AZURE_OPENAI_API_VERSION}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - OPENAI_MODEL=${OPENAI_MODEL}
+      - OPENAI_BASE_URL=${OPENAI_BASE_URL}
+      - OPENAI_ORG=${OPENAI_ORG}
+    networks:
+      - mcp-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9999/health || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 10s
+
+  mcp-client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: mcp-client
+    depends_on:
+      mcp-server:
+        condition: service_healthy
+      a2a-weather-agent:
+        condition: service_healthy
+    environment:
+      - PYTHONUNBUFFERED=1
+      - NO_PROXY=localhost,127.0.0.1,::1,mcp-server,mcp-client,a2a-weather-agent
+      - no_proxy=localhost,127.0.0.1,::1,mcp-server,mcp-client,a2a-weather-agent
+      - MCP_SERVER_URL=http://mcp-server:8000/mcp
+      - A2A_DISCOVERY_URLS=http://a2a-weather-agent:9999
+      - LLM_PROVIDER=${LLM_PROVIDER}
+      - AZURE_OPENAI_ENDPOINT=${AZURE_OPENAI_ENDPOINT}
+      - AZURE_OPENAI_API_KEY=${AZURE_OPENAI_API_KEY}
+      - AZURE_OPENAI_DEPLOYMENT_NAME=${AZURE_OPENAI_DEPLOYMENT_NAME}
+      - AZURE_OPENAI_API_VERSION=${AZURE_OPENAI_API_VERSION}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - OPENAI_MODEL=${OPENAI_MODEL}
+      - OPENAI_BASE_URL=${OPENAI_BASE_URL}
+      - OPENAI_ORG=${OPENAI_ORG}
+    networks:
+      - mcp-network
+    stdin_open: true
+    tty: true
+
+networks:
+  mcp-network:
+    driver: bridge

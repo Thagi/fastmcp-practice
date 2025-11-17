@@ -1,0 +1,17 @@
+# Virtual environments
+.venv/
+
+# Python artifacts
+__pycache__/
+*.pyc
+
+# Environment / secrets
+.env
+.env.*
+
+# OS files
+.DS_Store
+
+# Editor configs
+.idea/
+.vscode/

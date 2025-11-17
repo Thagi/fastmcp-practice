@@ -1,0 +1,6 @@
+a2a-sdk[http-server]
+httpx
+fastapi
+uvicorn
+click
+langchain-openai

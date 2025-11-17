@@ -1,0 +1,6 @@
+fastmcp
+langgraph
+langchain
+langchain-openai
+a2a-sdk[http-server]
+httpx
